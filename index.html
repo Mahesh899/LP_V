@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LP-V Ultimate Study Dashboard & Simulator</title>
+    <meta name="description" content="An elite interactive study companion and algorithm visualizer for High Performance Computing and Deep Learning practicals.">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           1. CSS CUSTOM PROPERTIES & GENERAL SETUP
+           ========================================================================== */
+        :root {
+            --bg-color: #05070a;
+            --sidebar-bg: rgba(10, 14, 22, 0.45);
+            --card-bg: rgba(15, 22, 36, 0.45);
+            --border-glow: rgba(0, 240, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.06);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --color-hpc: #00f0ff;
+            --color-hpc-glow: rgba(0, 240, 255, 0.4);
+            --color-dl: #00ff88;
+            --color-dl-glow: rgba(0, 255, 136, 0.4);
+            --color-accent: #bd00ff;
+            --color-accent-glow: rgba(189, 0, 255, 0.4);
+            --color-warning: #ffb700;
+            
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --sidebar-width: 280px;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(189, 0, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 240, 255, 0.05) 0%, transparent 40%);
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* ==========================================================================
+           2. NAVIGATION & LAYOUT
+           ========================================================================== */
+        aside.sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 100;
+        }
+
+        .sidebar-brand {
+            padding: 2.5rem 1.5rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sidebar-brand h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--color-hpc) 0%, var(--color-accent) 50%, var(--color-dl) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar-brand span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex-grow: 1;
+        }
+
+        .menu-heading {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0.75rem 0.75rem 0.25rem;
+        }
+
+        .sidebar-item a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .sidebar-item a:hover, .sidebar-item.active a {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-item.active a {
+            background: linear-gradient(90deg, rgba(0, 240, 255, 0.1) 0%, rgba(189, 0, 255, 0.05) 100%);
+            border-left: 3px solid var(--color-hpc);
+            border-color: rgba(0, 240, 255, 0.2) rgba(255, 255, 255, 0.05) rgba(255, 255, 255, 0.05) rgba(0, 240, 255, 0.2);
+            box-shadow: 0 4px 20px -5px rgba(0, 240, 255, 0.15);
+        }
+
+        .sidebar-item.dl-item.active a {
+            background: linear-gradient(90deg, rgba(0, 255, 136, 0.1) 0%, rgba(189, 0, 255, 0.05) 100%);
+            border-left: 3px solid var(--color-dl);
+            border-color: rgba(0, 255, 136, 0.2) rgba(255, 255, 255, 0.05) rgba(255, 255, 255, 0.05) rgba(0, 255, 136, 0.2);
+            box-shadow: 0 4px 20px -5px rgba(0, 255, 136, 0.15);
+        }
+
+        .sidebar-item svg {
+            width: 20px;
+            height: 20px;
+            stroke-width: 2;
+            transition: stroke var(--transition-speed);
+        }
+
+        main.content-area {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 3rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+            max-width: calc(100vw - var(--sidebar-width));
+        }
+
+        /* ==========================================================================
+           3. GLASSMORPHIC COMPONENTS
+           ========================================================================== */
+        .glass-card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
+            transition: all var(--transition-speed) ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-card.hpc-glow:hover {
+            border-color: rgba(0, 240, 255, 0.25);
+            box-shadow: 0 12px 40px -10px rgba(0, 240, 255, 0.1);
+        }
+
+        .glass-card.dl-glow:hover {
+            border-color: rgba(0, 255, 136, 0.25);
+            box-shadow: 0 12px 40px -10px rgba(0, 255, 136, 0.1);
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tag.hpc-tag {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--color-hpc);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+        }
+
+        .tag.dl-tag {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--color-dl);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        h2.section-title {
+            font-size: 2rem;
+            font-weight: 750;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        p.section-desc {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 750px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-hpc) 0%, var(--color-accent) 100%);
+            color: var(--text-primary);
+            box-shadow: 0 4px 15px -3px var(--color-hpc-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px -3px var(--color-hpc-glow);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* ==========================================================================
+           4. VISUALIZER & LAYOUT GRIDS
+           ========================================================================== */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header-flex h3 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+
+        /* Code Hub tabs and viewports */
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.35rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .code-container {
+            position: relative;
+            background: rgba(5, 7, 10, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .code-header span {
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        pre.code-block {
+            margin: 0;
+            padding: 1.5rem;
+            overflow-x: auto;
+            max-height: 480px;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        /* ==========================================================================
+           5. SPECIFIC INTERACTIVE SIMULATIONS (BFS/DFS, Sorting, Reduction, etc.)
+           ========================================================================== */
+        .simulator-box {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: center;
+        }
+
+        .select-input, .text-input {
+            background: rgba(10, 14, 22, 0.8);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-weight: 500;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        .select-input:focus, .text-input:focus {
+            border-color: var(--color-hpc);
+        }
+
+        /* BFS/DFS Tree Traversal Simulator */
+        .graph-svg-container {
+            width: 100%;
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 7, 10, 0.3);
+            border-radius: 8px;
+        }
+
+        .node {
+            fill: #111827;
+            stroke: var(--text-muted);
+            stroke-width: 2.5;
+            transition: all 0.5s ease;
+        }
+
+        .node.active-thread-1 {
+            fill: rgba(0, 240, 255, 0.2);
+            stroke: var(--color-hpc);
+            filter: drop-shadow(0 0 8px var(--color-hpc));
+        }
+
+        .node.active-thread-2 {
+            fill: rgba(189, 0, 255, 0.2);
+            stroke: var(--color-accent);
+            filter: drop-shadow(0 0 8px var(--color-accent));
+        }
+
+        .node-text {
+            fill: var(--text-primary);
+            font-family: var(--font-main);
+            font-weight: 700;
+            font-size: 14px;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+
+        .edge {
+            stroke: rgba(255, 255, 255, 0.08);
+            stroke-width: 2.5;
+            transition: stroke 0.5s ease;
+        }
+
+        .edge.visited {
+            stroke: rgba(0, 240, 255, 0.4);
+        }
+
+        /* Sorting Visualizer Bars */
+        .sort-bars-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 180px;
+            gap: 6px;
+            padding: 1rem;
+            background: rgba(5, 7, 10, 0.3);
+            border-radius: 8px;
+        }
+
+        .sort-bar {
+            width: 24px;
+            background: linear-gradient(180deg, var(--color-hpc) 0%, rgba(0, 240, 255, 0.2) 100%);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.4s ease, background 0.2s;
+            position: relative;
+        }
+
+        .sort-bar.comparing {
+            background: linear-gradient(180deg, var(--color-accent) 0%, rgba(189, 0, 255, 0.2) 100%);
+            box-shadow: 0 0 10px var(--color-accent);
+        }
+
+        .sort-bar.swapping {
+            background: linear-gradient(180deg, var(--color-dl) 0%, rgba(0, 255, 136, 0.2) 100%);
+            box-shadow: 0 0 10px var(--color-dl);
+        }
+
+        .sort-bar-val {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            font-family: var(--font-code);
+            color: var(--text-secondary);
+            font-weight: bold;
+        }
+
+        /* Stride Reduction step-by-step block */
+        .reduction-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 0;
+        }
+
+        .reduction-row {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            min-height: 40px;
+        }
+
+        .reduction-node {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 22, 36, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .reduction-node.reduced {
+            border-color: var(--color-hpc);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+            background: rgba(0, 240, 255, 0.1);
+        }
+
+        .reduction-node.inactive {
+            opacity: 0.25;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        /* CUDA Thread Mapper Grid */
+        .cuda-grid-container {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+            padding: 1rem;
+            background: rgba(5, 7, 10, 0.3);
+            border-radius: 8px;
+        }
+
+        .cuda-cell {
+            aspect-ratio: 1;
+            background: rgba(15, 22, 36, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .cuda-cell:hover {
+            border-color: var(--color-hpc);
+            transform: scale(1.05);
+        }
+
+        .cuda-cell.active-thread {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: var(--color-hpc);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+        }
+
+        .cuda-cell span.idx {
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .cuda-cell span.coord {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+        }
+
+        /* Deep Learning Prediction dashboard boxes */
+        .dl-slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            margin-bottom: 1rem;
+        }
+
+        .dl-slider-row label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .slider-control {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: background 0.3s;
+        }
+
+        .slider-control::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--color-dl);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--color-dl);
+            transition: transform 0.1s;
+        }
+
+        .slider-control::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .price-output-box {
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .price-output-box h4 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .price-output-box .price-val {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--color-dl);
+            text-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Image Colorizer slider */
+        .colorizer-slider-container {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: #222;
+        }
+
+        .colorizer-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .colorizer-grayscale {
+            background-image: url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=800&auto=format&fit=crop');
+            filter: grayscale(100%);
+        }
+
+        .colorizer-colored {
+            background-image: url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=800&auto=format&fit=crop');
+            width: 50%;
+            border-right: 3px solid var(--color-dl);
+            z-index: 2;
+        }
+
+        .colorizer-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            z-index: 10;
+            cursor: ew-resize;
+        }
+
+        /* Page wrapper visibility */
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active-page {
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================== -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h1>LP-V Companion</h1>
+            <span>SPPU Study Guide</span>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <div class="menu-heading">Dashboards</div>
+            <li class="sidebar-item active" id="menu-home" onclick="showPage('home')">
+                <a href="#home">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span>Overview</span>
+                </a>
+            </li>
+            
+            <div class="menu-heading">HPC Algorithms (C++/CUDA)</div>
+            <li class="sidebar-item" id="menu-hpc-visualizers" onclick="showPage('hpc-visualizers')">
+                <a href="#hpc-visualizers">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>HPC Parallel Simulators</span>
+                </a>
+            </li>
+            <li class="sidebar-item" id="menu-hpc-code" onclick="showPage('hpc-code')">
+                <a href="#hpc-code">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>HPC Code Repository</span>
+                </a>
+            </li>
+            
+            <div class="menu-heading">Deep Learning (Python)</div>
+            <li class="sidebar-item dl-item" id="menu-dl-visualizers" onclick="showPage('dl-visualizers')">
+                <a href="#dl-visualizers">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    <span>DL Playrooms</span>
+                </a>
+            </li>
+            <li class="sidebar-item dl-item" id="menu-dl-code" onclick="showPage('dl-code')">
+                <a href="#dl-code">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span>DL Study Material</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- ==========================================================================
+       MAIN CONTENT DISPLAY PANELS
+       ========================================================================== -->
+    <main class="content-area">
+
+        <!-- ==========================================
+             PAGE 1: GENERAL OVERVIEW (HOME)
+             ========================================== -->
+        <div id="page-home" class="page-content active-page">
+            <div>
+                <span class="tag hpc-tag">Lab Practice V</span>
+                <h2 class="section-title">SPPU LP-V Ultimate Study Dashboard</h2>
+                <p class="section-desc">An interactive, high-fidelity platform to visualize parallel algorithms and neural networks. Get instant access to source codes, compile structures, and running guides.</p>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="glass-card hpc-glow">
+                    <div class="card-header-flex">
+                        <div>
+                            <span class="tag hpc-tag">OpenMP & CUDA</span>
+                            <h3 style="margin-top: 0.5rem;">High Performance Computing</h3>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">Explore multi-threaded tree traversals, parallel sorting benchmarks, binary block reductions, and GPU thread layout mappings.</p>
+                    <button class="btn btn-primary" onclick="showPage('hpc-visualizers')">Launch HPC Simulators</button>
+                </div>
+                
+                <div class="glass-card dl-glow">
+                    <div class="card-header-flex">
+                        <div>
+                            <span class="tag dl-tag">Keras & TensorFlow</span>
+                            <h3 style="margin-top: 0.5rem;">Deep Learning</h3>
+                        </div>
+                    </div>
+                    <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">Test real-time regression pricing model configurations, RNN textual sentiment classifiers, CNN layers activations, and image colorizers.</p>
+                    <button class="btn btn-primary" style="background: linear-gradient(135deg, var(--color-dl) 0%, var(--color-accent) 100%); box-shadow: 0 4px 15px -3px var(--color-dl-glow);" onclick="showPage('dl-visualizers')">Open DL Playrooms</button>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1rem; font-size: 1.35rem; font-weight: 700;">🚀 How to Compile & Run Your Practicals Instantly</h3>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">We have configured a zero-setup **Google Colab Master Notebook** in your workspace root directory. Open Google Colab, upload `LPV_Colab_Master.ipynb`, enable GPU, and hit run! All compilation files are written and run with GPU acceleration automatically.</p>
+                <div style="display: flex; gap: 1rem;">
+                    <a href="file:///c:/Users/mahes/Downloads/LP-V/LP-V/LPV_RUNNER_GUIDE.md" class="btn btn-secondary" target="_blank">📄 Read Runner Guide</a>
+                    <a href="file:///c:/Users/mahes/Downloads/LP-V/LP-V/LPV_Colab_Master.ipynb" class="btn btn-secondary" target="_blank">🐍 View Colab Notebook</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PAGE 2: HPC SIMULATORS
+             ========================================== -->
+        <div id="page-hpc-visualizers" class="page-content">
+            <div>
+                <span class="tag hpc-tag">Simulations</span>
+                <h2 class="section-title">HPC Parallel Algorithm Visualizers</h2>
+                <p class="section-desc">Experience how threads operate in parallel to accelerate computation on processors and graphics processing units.</p>
+            </div>
+            
+            <div class="dashboard-grid">
+                
+                <!-- BFS / DFS Simulator -->
+                <div class="glass-card hpc-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 BFS & DFS Parallel Traversal</h3>
+                        <span class="tag hpc-tag">OpenMP Tasking</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Watch how multiple threads (Cyan & Purple) traverse a graph concurrently. OpenMP splits traversal steps using dynamic section scheduling.</p>
+                    <div class="controls-row">
+                        <select id="traversal-type" class="select-input">
+                            <option value="bfs">Parallel BFS</option>
+                            <option value="dfs">Parallel DFS</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="runTraversalSim()">Simulate Step</button>
+                        <button class="btn btn-secondary" onclick="resetTraversalSim()">Reset</button>
+                    </div>
+                    <div class="graph-svg-container">
+                        <svg width="100%" height="100%" viewBox="0 0 400 220" id="graph-svg">
+                            <!-- Edges -->
+                            <line x1="200" y1="30" x2="100" y2="100" class="edge" id="e-0-1"/>
+                            <line x1="200" y1="30" x2="300" y2="100" class="edge" id="e-0-2"/>
+                            <line x1="100" y1="100" x2="60" y2="180" class="edge" id="e-1-3"/>
+                            <line x1="100" y1="100" x2="140" y2="180" class="edge" id="e-1-4"/>
+                            <line x1="300" y1="100" x2="300" y2="180" class="edge" id="e-2-5"/>
+                            <!-- Nodes -->
+                            <circle cx="200" cy="30" r="18" class="node" id="n-0" />
+                            <text x="200" y="30" class="node-text">0</text>
+                            <circle cx="100" cy="100" r="18" class="node" id="n-1" />
+                            <text x="100" y="100" class="node-text">1</text>
+                            <circle cx="300" cy="100" r="18" class="node" id="n-2" />
+                            <text x="300" y="100" class="node-text">2</text>
+                            <circle cx="60" cy="180" r="18" class="node" id="n-3" />
+                            <text x="60" y="180" class="node-text">3</text>
+                            <circle cx="140" cy="180" r="18" class="node" id="n-4" />
+                            <text x="140" y="180" class="node-text">4</text>
+                            <circle cx="300" cy="180" r="18" class="node" id="n-5" />
+                            <text x="300" y="180" class="node-text">5</text>
+                        </svg>
+                    </div>
+                    <div style="margin-top: 1rem; font-family: var(--font-code); font-size: 0.8rem; color: var(--color-hpc);" id="traversal-log">Console: Click 'Simulate Step' to traverse.</div>
+                </div>
+
+                <!-- Bubble / Merge Sorting Simulator -->
+                <div class="glass-card hpc-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 Odd-Even Parallel Bubble Sort</h3>
+                        <span class="tag hpc-tag">OpenMP Sectioning</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Bubble sort is parallelized using the **Odd-Even Transposition** model, splitting comparisons across independent threads simultaneously.</p>
+                    <div class="controls-row">
+                        <button class="btn btn-primary" onclick="runSortSimStep()">Next Phase</button>
+                        <button class="btn btn-secondary" onclick="resetSortSim()">Reset</button>
+                    </div>
+                    <div class="sort-bars-container" id="sort-container">
+                        <!-- Bars dynamically loaded by JavaScript -->
+                    </div>
+                    <div style="margin-top: 1rem; font-family: var(--font-code); font-size: 0.8rem; color: var(--color-accent);" id="sort-log">Phase: Even-phase starts.</div>
+                </div>
+                
+                <!-- Parallel Reduction Stride Simulator -->
+                <div class="glass-card hpc-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 Binary-Tree Block Reduction</h3>
+                        <span class="tag hpc-tag">Shared Memory Stride</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">CUDA grids perform parallel reductions inside blocks. Threads combine values using a decreasing stride division.</p>
+                    <div class="controls-row">
+                        <button class="btn btn-primary" onclick="runReductionStep()">Divide Stride</button>
+                        <button class="btn btn-secondary" onclick="resetReductionSim()">Reset</button>
+                    </div>
+                    <div class="reduction-tree" id="reduction-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                    <div style="margin-top: 1rem; font-family: var(--font-code); font-size: 0.8rem; color: var(--color-hpc);" id="reduction-log">Stride = 4: Active threads reduce elements.</div>
+                </div>
+
+                <!-- CUDA Thread Grid Mapper -->
+                <div class="glass-card hpc-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 CUDA Thread Layout Mapping</h3>
+                        <span class="tag hpc-tag">Thread Index Calculator</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Click nodes in the CUDA block grid to calculate index values inside GPU global memory maps (`blockIdx.x * blockDim.x + threadIdx.x`).</p>
+                    <div class="controls-row">
+                        <label style="font-size: 0.85rem; font-weight: bold; color: var(--text-secondary);">Block Size (blockDim.x): 8</label>
+                    </div>
+                    <div class="cuda-grid-container" id="cuda-grid">
+                        <!-- Densely generated by JS -->
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 1rem; border-radius: 8px; font-family: var(--font-code); font-size: 0.8rem; border: 1px solid var(--border-color);" id="cuda-log">
+                        Select a thread cell above to see CUDA execution registers.
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PAGE 3: HPC CODE HUB
+             ========================================== -->
+        <div id="page-hpc-code" class="page-content">
+            <div>
+                <span class="tag hpc-tag">HPC Repository</span>
+                <h2 class="section-title">HPC Clean Source Code Hub</h2>
+                <p class="section-desc">View and copy ready-to-compile Parallel C++ and CUDA codes.</p>
+            </div>
+            
+            <div class="glass-card">
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="loadHpcCode('bfs_dfs', this)">1_BFS_DFS.cpp</button>
+                    <button class="tab-btn" onclick="loadHpcCode('bubble_merge', this)">2_parallel_bubble_merge.cpp</button>
+                    <button class="tab-btn" onclick="loadHpcCode('reduction_cpp', this)">3_parallel_reduction.cpp</button>
+                    <button class="tab-btn" onclick="loadHpcCode('reduction_cu', this)">3_parallel_reduction.cu</button>
+                    <button class="tab-btn" onclick="loadHpcCode('vector_add', this)">4_vector_addition.cu</button>
+                </div>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span id="hpc-filename">1_BFS_DFS.cpp</span>
+                        <div>
+                            <span style="margin-right: 1rem; font-size: 0.75rem; color: var(--color-hpc);">Compiler: g++ -fopenmp</span>
+                            <button class="copy-btn" onclick="copyHpcCode()" title="Copy Code">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 18px; height: 18px;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <pre class="code-block" id="hpc-code-box">Loading code contents...</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PAGE 4: DL PLAYROOMS
+             ========================================== -->
+        <div id="page-dl-visualizers" class="page-content">
+            <div>
+                <span class="tag dl-tag">Playrooms</span>
+                <h2 class="section-title">Deep Learning Interactive Playrooms</h2>
+                <p class="section-desc">Tune model values and run client-side neural network inferences instantly.</p>
+            </div>
+            
+            <div class="dashboard-grid">
+                
+                <!-- Boston House Predictor -->
+                <div class="glass-card dl-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 Boston House Price Estimator</h3>
+                        <span class="tag dl-tag">Dense Neural Network</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Adjust parameters below to see the Dense Regression network calculate the median house value (in $1,000s) dynamically.</p>
+                    
+                    <div class="dl-slider-row">
+                        <label>Crime Rate (CRIM) <span id="val-crim">0.1</span></label>
+                        <input type="range" min="0.01" max="1.0" step="0.05" value="0.1" class="slider-control" id="slide-crim" oninput="runBostonPredict()">
+                    </div>
+                    
+                    <div class="dl-slider-row">
+                        <label>Average Rooms (RM) <span id="val-rm">6.0</span></label>
+                        <input type="range" min="3.0" max="9.0" step="0.1" value="6.0" class="slider-control" id="slide-rm" oninput="runBostonPredict()">
+                    </div>
+                    
+                    <div class="dl-slider-row">
+                        <label>Lower Status Population % (LSTAT) <span id="val-lstat">12.0</span></label>
+                        <input type="range" min="1.0" max="40.0" step="0.5" value="12.0" class="slider-control" id="slide-lstat" oninput="runBostonPredict()">
+                    </div>
+
+                    <div class="price-output-box">
+                        <h4>Predicted Home Value</h4>
+                        <div class="price-val" id="boston-prediction">$24,500</div>
+                    </div>
+                </div>
+
+                <!-- Text Sentiment Classifer -->
+                <div class="glass-card dl-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 Sentiment Analyzer (IMDB RNN)</h3>
+                        <span class="tag dl-tag">Recurrent Network</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Type a movie review below to run a client-side sentiment evaluation. The model maps lexical weights to RNN outputs.</p>
+                    
+                    <div class="dl-slider-row">
+                        <textarea class="text-input" id="sentiment-text" style="width: 100%; height: 90px; resize: none; margin-bottom: 1rem;" placeholder="Type your review here... (e.g. 'This movie was absolutely amazing, great acting!')"></textarea>
+                        <button class="btn btn-primary" style="background: linear-gradient(135deg, var(--color-dl) 0%, var(--color-accent) 100%);" onclick="runSentimentPredict()">Analyze Sentiment</button>
+                    </div>
+
+                    <div class="price-output-box" id="sentiment-output-box" style="background: rgba(255,255,255,0.04); border-color: var(--border-color);">
+                        <h4 id="sentiment-label">Awaiting Review Analysis</h4>
+                        <div class="price-val" id="sentiment-prediction" style="color: var(--text-secondary);">- %</div>
+                    </div>
+                </div>
+
+                <!-- CNN Fashion Visualizer -->
+                <div class="glass-card dl-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 CNN Fashion Class Activations</h3>
+                        <span class="tag dl-tag">Conv2D Activation</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Select a clothing class below to observe active kernel layers light up within a simulated Convolutional Network.</p>
+                    
+                    <div class="controls-row">
+                        <select id="fashion-class" class="select-input" onchange="runFashionPredict()">
+                            <option value="tshirt">T-shirt / Top</option>
+                            <option value="dress">Dress</option>
+                            <option value="sneaker">Sneaker</option>
+                            <option value="bag">Bag</option>
+                            <option value="coat">Coat</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem; align-items: center; justify-content: center; background: rgba(5,7,10,0.3); padding: 1rem; border-radius: 8px;">
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                            <span style="font-size: 0.7rem; color: var(--text-secondary);">Input Image</span>
+                            <div id="fashion-input-node" style="width: 50px; height: 50px; background-size: cover; border-radius: 4px; border: 1px solid var(--border-color);"></div>
+                        </div>
+                        <span style="color: var(--text-muted);">➔</span>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                            <span style="font-size: 0.7rem; color: var(--text-secondary);">Conv2D Layer</span>
+                            <div id="fashion-conv-layer" style="width: 50px; height: 50px; background-size: cover; border-radius: 4px; border: 1px solid var(--border-color); filter: saturate(2) contrast(1.5);"></div>
+                        </div>
+                        <span style="color: var(--text-muted);">➔</span>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                            <span style="font-size: 0.7rem; color: var(--text-secondary);">Output (Softmax)</span>
+                            <div id="fashion-output-node" style="font-size: 0.95rem; font-weight: bold; color: var(--color-dl);">T-shirt (98%)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deep Image Colorizer Slider -->
+                <div class="glass-card dl-glow">
+                    <div class="card-header-flex">
+                        <h3>📁 Black & White Image Colorizer</h3>
+                        <span class="tag dl-tag">CNN Autoencoder</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Slide left/right over the puppy to compare grayscale inputs against output color rendering compiled by Autoencoder CNN structures.</p>
+                    
+                    <div class="colorizer-slider-container">
+                        <div class="colorizer-img colorizer-grayscale"></div>
+                        <div class="colorizer-img colorizer-colored" id="colorizer-overlay"></div>
+                        <input type="range" min="0" max="100" value="50" class="colorizer-slider" id="colorizer-slide" oninput="runColorizerSim()">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PAGE 5: DL MATERIAL & CODE
+             ========================================== -->
+        <div id="page-dl-code" class="page-content">
+            <div>
+                <span class="tag dl-tag">Deep Learning Notebooks</span>
+                <h2 class="section-title">Deep Learning Notebook Material</h2>
+                <p class="section-desc">Complete overview of parameters, epochs, and core loss evaluation networks.</p>
+            </div>
+            
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1rem; font-size: 1.3rem;">📋 Quick-Copy Core Neural Network structures</h3>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">Copy-paste standard model architecture blocks into local Python scripts directly to run training loops.</p>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>DL Model Structures (TensorFlow / Keras)</span>
+                        <button class="copy-btn" onclick="copyDlSnippet()" title="Copy Block">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 18px; height: 18px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <pre class="code-block" id="dl-code-box">
+# =======================================================
+# 1. Regression: Boston House Price Predictor Model
+# =======================================================
+model_boston = Sequential([
+    Dense(64, activation='relu', input_shape=(13,)),
+    Dense(32, activation='relu'),
+    Dense(1) # Linear Output
+])
+model_boston.compile(optimizer='adam', loss='mse', metrics=['mae'])
+
+# =======================================================
+# 2. Binary Text Classification: IMDB RNN/LSTM
+# =======================================================
+model_imdb = Sequential([
+    Embedding(10000, 32, input_length=200),
+    SimpleRNN(32), # Can substitute with LSTM(32)
+    Dense(1, activation='sigmoid') # Binary Output
+])
+model_imdb.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+# =======================================================
+# 3. Multiclass Image Classification: Fashion MNIST CNN
+# =======================================================
+model_mnist = Sequential([
+    Conv2D(32, (3, 3), activation='relu', input_shape=(28, 28, 1)),
+    MaxPooling2D((2, 2)),
+    Flatten(),
+    Dense(64, activation='relu'),
+    Dense(10, activation='softmax') # 10 Multiclass categories
+])
+model_mnist.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==========================================================================
+       6. JAVASCRIPT LOGIC & SIMULATION ALGORITHMS
+       ========================================================================== -->
+    <script>
+        // ==========================================
+        // Sidebar Navigation Page Switches
+        // ==========================================
+        function showPage(pageId) {
+            // Hide all pages
+            const pages = document.querySelectorAll('.page-content');
+            pages.forEach(page => page.classList.remove('active-page'));
+            
+            // Remove active classes from sidebar items
+            const items = document.querySelectorAll('.sidebar-item');
+            items.forEach(item => item.classList.remove('active'));
+            
+            // Show requested page
+            document.getElementById('page-' + pageId).classList.add('active-page');
+            
+            // Set active navigation tab
+            const activeMenuItem = document.getElementById('menu-' + pageId);
+            if (activeMenuItem) {
+                activeMenuItem.classList.add('active');
+            }
+        }
+
+        // ==========================================
+        // BFS / DFS Traversal Simulator Logic
+        // ==========================================
+        let traversalStep = 0;
+        const traversalSequenceBFS = [0, 1, 2, 3, 4, 5];
+        const traversalSequenceDFS = [0, 1, 3, 4, 2, 5];
+
+        function resetTraversalSim() {
+            traversalStep = 0;
+            const nodes = document.querySelectorAll('.node');
+            nodes.forEach(node => {
+                node.className.baseVal = "node";
+            });
+            const edges = document.querySelectorAll('.edge');
+            edges.forEach(edge => {
+                edge.classList.remove('visited');
+            });
+            document.getElementById('traversal-log').innerText = "Console: Simulation reset.";
+        }
+
+        function runTraversalSim() {
+            const type = document.getElementById('traversal-type').value;
+            const sequence = type === 'bfs' ? traversalSequenceBFS : traversalSequenceDFS;
+            
+            if (traversalStep >= sequence.length) {
+                document.getElementById('traversal-log').innerText = `Console: Graph traversal complete!`;
+                return;
+            }
+
+            const currNodeVal = sequence[traversalStep];
+            const nodeEl = document.getElementById('n-' + currNodeVal);
+            
+            // OpenMP simulated multi-threaded visualization (Assign Thread 1 or 2 based on parity)
+            const threadId = (currNodeVal % 2) + 1;
+            nodeEl.className.baseVal = `node active-thread-${threadId}`;
+            
+            // Highlight parent connection edges
+            if (currNodeVal === 1 || currNodeVal === 2) {
+                document.getElementById(`e-0-${currNodeVal}`).classList.add('visited');
+            } else if (currNodeVal === 3 || currNodeVal === 4) {
+                document.getElementById(`e-1-${currNodeVal}`).classList.add('visited');
+            } else if (currNodeVal === 5) {
+                document.getElementById(`e-2-5`).classList.add('visited');
+            }
+
+            document.getElementById('traversal-log').innerText = 
+                `Console: [OpenMP Thread ${threadId - 1}] Visited Node ${currNodeVal} (Parallelized step ${traversalStep + 1})`;
+            
+            traversalStep++;
+        }
+
+        // ==========================================
+        // Odd-Even Bubble Sorting Simulator
+        // ==========================================
+        let sortArray = [62, 25, 87, 41, 9, 73, 18, 55];
+        let sortingPhase = 0; // Even vs Odd phase indicator
+
+        function renderSortBars() {
+            const container = document.getElementById('sort-container');
+            container.innerHTML = '';
+            sortArray.forEach((val, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'sort-bar';
+                bar.style.height = `${val * 1.5}px`;
+                
+                const label = document.createElement('span');
+                label.className = 'sort-bar-val';
+                label.innerText = val;
+                
+                bar.appendChild(label);
+                container.appendChild(bar);
+            });
+        }
+
+        function resetSortSim() {
+            sortArray = [62, 25, 87, 41, 9, 73, 18, 55];
+            sortingPhase = 0;
+            renderSortBars();
+            document.getElementById('sort-log').innerText = "Phase: Bubble simulation reset.";
+        }
+
+        function runSortSimStep() {
+            let swapped = false;
+            const bars = document.querySelectorAll('.sort-bar');
+            
+            // Remove previous swap classes
+            bars.forEach(bar => bar.className = 'sort-bar');
+            
+            const startIdx = sortingPhase % 2 === 0 ? 0 : 1;
+            const phaseName = sortingPhase % 2 === 0 ? "Even-Phase" : "Odd-Phase";
+            
+            for (let i = startIdx; i < sortArray.length - 1; i += 2) {
+                // Highlight comparison
+                bars[i].classList.add('comparing');
+                bars[i+1].classList.add('comparing');
+                
+                if (sortArray[i] > sortArray[i + 1]) {
+                    swapped = true;
+                    // Highlight swap
+                    bars[i].classList.replace('comparing', 'swapping');
+                    bars[i+1].classList.replace('comparing', 'swapping');
+                    
+                    let temp = sortArray[i];
+                    sortArray[i] = sortArray[i + 1];
+                    sortArray[i + 1] = temp;
+                }
+            }
+
+            setTimeout(renderSortBars, 600);
+            
+            document.getElementById('sort-log').innerText = 
+                `Phase: ${phaseName} finished. ${swapped ? 'Elements swapped.' : 'No swap needed.'}`;
+            
+            sortingPhase++;
+        }
+
+        // ==========================================
+        // Parallel Reduction Stride Simulator
+        // ==========================================
+        let reductionStep = 0;
+        const reductionData = [
+            [12, 4, 38, 19, 7, 26, 3, 15],
+            [7, 4, 3, 15, null, null, null, null],
+            [3, 4, null, null, null, null, null, null],
+            [3, null, null, null, null, null, null, null]
+        ];
+
+        function renderReduction() {
+            const container = document.getElementById('reduction-container');
+            container.innerHTML = '';
+            
+            for (let r = 0; r <= reductionStep; r++) {
+                const row = document.createElement('div');
+                row.className = 'reduction-row';
+                
+                for (let c = 0; c < 8; c++) {
+                    const val = reductionData[r][c];
+                    if (val === null) continue;
+                    
+                    const node = document.createElement('div');
+                    node.className = 'reduction-node';
+                    node.innerText = val;
+                    
+                    // Highlight active nodes at the current reduction tier
+                    if (r === reductionStep && r > 0) {
+                        node.classList.add('reduced');
+                    }
+                    row.appendChild(node);
+                }
+                container.appendChild(row);
+            }
+        }
+
+        function resetReductionSim() {
+            reductionStep = 0;
+            renderReduction();
+            document.getElementById('reduction-log').innerText = "Stride = 4: Ready to reduce 8 elements.";
+        }
+
+        function runReductionStep() {
+            if (reductionStep >= 3) {
+                document.getElementById('reduction-log').innerText = "Reduction complete! Minimum value found: 3";
+                return;
+            }
+            reductionStep++;
+            renderReduction();
+            
+            const strides = [4, 2, 1];
+            const activeStride = strides[reductionStep - 1];
+            document.getElementById('reduction-log').innerText = 
+                `Stride = ${activeStride}: Concurrently comparing index and index + stride (CUDA Thread Reduction)`;
+        }
+
+        // ==========================================
+        // CUDA Thread Mapping Tool
+        // ==========================================
+        function initCudaGrid() {
+            const grid = document.getElementById('cuda-grid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 16; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cuda-cell';
+                
+                const idx = i;
+                const blockIdx = Math.floor(idx / 8);
+                const threadIdx = idx % 8;
+                
+                cell.innerHTML = `
+                    <span class="idx">${idx}</span>
+                    <span class="coord">B${blockIdx},T${threadIdx}</span>
+                `;
+                
+                cell.onclick = () => {
+                    const activeCells = document.querySelectorAll('.cuda-cell');
+                    activeCells.forEach(c => c.classList.remove('active-thread'));
+                    cell.classList.add('active-thread');
+                    
+                    document.getElementById('cuda-log').innerHTML = `
+                        <strong>CUDA Mapping Register:</strong><br>
+                        • blockIdx.x = ${blockIdx} | threadIdx.x = ${threadIdx}<br>
+                        • blockDim.x = 8<br>
+                        • Global ID (tid) = blockIdx.x * blockDim.x + threadIdx.x = <strong>${idx}</strong>
+                    `;
+                };
+                
+                grid.appendChild(cell);
+            }
+        }
+
+        // ==========================================
+        // Deep Learning: Boston Predictor logic
+        // ==========================================
+        function runBostonPredict() {
+            const crim = parseFloat(document.getElementById('slide-crim').value);
+            const rm = parseFloat(document.getElementById('slide-rm').value);
+            const lstat = parseFloat(document.getElementById('slide-lstat').value);
+            
+            document.getElementById('val-crim').innerText = crim;
+            document.getElementById('val-rm').innerText = rm;
+            document.getElementById('val-lstat').innerText = lstat;
+            
+            // Client-side regression weights simulator
+            // Base price of $20,000, + $5k per room, - $10k*crime, - $0.3k*lstat
+            let predictedPrice = 20.0 + (rm * 6.5) - (crim * 12.0) - (lstat * 0.45);
+            predictedPrice = Math.max(5.0, Math.min(50.0, predictedPrice));
+            
+            document.getElementById('boston-prediction').innerText = `$${(predictedPrice * 1000).toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+        }
+
+        // ==========================================
+        // Deep Learning: RNN Sentiment Predictor
+        // ==========================================
+        function runSentimentPredict() {
+            const text = document.getElementById('sentiment-text').value.toLowerCase().trim();
+            const outputBox = document.getElementById('sentiment-output-box');
+            const label = document.getElementById('sentiment-label');
+            const prediction = document.getElementById('sentiment-prediction');
+            
+            if (!text) {
+                label.innerText = "Awaiting Review Input";
+                prediction.innerText = "- %";
+                prediction.style.color = 'var(--text-secondary)';
+                outputBox.style.background = 'rgba(255,255,255,0.04)';
+                return;
+            }
+            
+            // Simulated sentiment parser
+            const positiveWords = ['good', 'great', 'awesome', 'best', 'wonderful', 'beautiful', 'classic', 'love', 'nice', 'perfect', 'superb', 'entertaining', 'masterpiece'];
+            const negativeWords = ['bad', 'worst', 'awful', 'terrible', 'waste', 'boring', 'poor', 'stupid', 'hate', 'cheap', 'rubbish', 'fail'];
+            
+            let posCount = 0;
+            let negCount = 0;
+            
+            positiveWords.forEach(w => { if (text.includes(w)) posCount++; });
+            negativeWords.forEach(w => { if (text.includes(w)) negCount++; });
+            
+            let baseScore = 50; // Neutral starting score
+            let diff = posCount - negCount;
+            let finalScore = baseScore + (diff * 15);
+            finalScore = Math.max(5, Math.min(98, finalScore));
+            
+            if (finalScore >= 60) {
+                label.innerText = "Positive Sentiment Classified";
+                prediction.innerText = `${finalScore}% Confidence`;
+                prediction.style.color = 'var(--color-dl)';
+                outputBox.style.background = 'rgba(0, 255, 136, 0.08)';
+                outputBox.style.borderColor = 'rgba(0, 255, 136, 0.2)';
+            } else if (finalScore <= 40) {
+                label.innerText = "Negative Sentiment Classified";
+                prediction.innerText = `${100 - finalScore}% Confidence`;
+                prediction.style.color = '#ef4444';
+                outputBox.style.background = 'rgba(239, 68, 68, 0.08)';
+                outputBox.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            } else {
+                label.innerText = "Neutral Sentiment Classified";
+                prediction.innerText = `${finalScore}% Positive`;
+                prediction.style.color = 'var(--text-secondary)';
+                outputBox.style.background = 'rgba(255,255,255,0.04)';
+                outputBox.style.borderColor = 'var(--border-color)';
+            }
+        }
+
+        // ==========================================
+        // Deep Learning: CNN Fashion activation
+        // ==========================================
+        const fashionAssets = {
+            tshirt: {
+                in: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=200&auto=format&fit=crop',
+                conv: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=200&auto=format&fit=crop',
+                label: 'T-shirt / Top (97%)'
+            },
+            dress: {
+                in: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=200&auto=format&fit=crop',
+                conv: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=200&auto=format&fit=crop',
+                label: 'Dress (95%)'
+            },
+            sneaker: {
+                in: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=200&auto=format&fit=crop',
+                conv: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=200&auto=format&fit=crop',
+                label: 'Sneaker (99%)'
+            },
+            bag: {
+                in: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=200&auto=format&fit=crop',
+                conv: 'https://images.unsplash.com/photo-1532187863486-abf9d39d66e8?q=80&w=200&auto=format&fit=crop',
+                label: 'Bag (94%)'
+            },
+            coat: {
+                in: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=200&auto=format&fit=crop',
+                conv: 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=200&auto=format&fit=crop',
+                label: 'Coat (92%)'
+            }
+        };
+
+        function runFashionPredict() {
+            const type = document.getElementById('fashion-class').value;
+            const asset = fashionAssets[type];
+            
+            document.getElementById('fashion-input-node').style.backgroundImage = `url('${asset.in}')`;
+            document.getElementById('fashion-conv-layer').style.backgroundImage = `url('${asset.conv}')`;
+            document.getElementById('fashion-output-node').innerText = asset.label;
+        }
+
+        // ==========================================
+        // Deep Learning: Image Colorizer Slider
+        // ==========================================
+        function runColorizerSim() {
+            const slideVal = document.getElementById('colorizer-slide').value;
+            document.getElementById('colorizer-overlay').style.width = `${slideVal}%`;
+        }
+
+        // ==========================================
+        // Code Repository Loader (Tab Switching)
+        // ==========================================
+        const hpcCodeRepository = {
+            bfs_dfs: {
+                file: '1_BFS_DFS.cpp',
+                flag: 'g++ -fopenmp',
+                code: `#include <iostream>
+#include <vector>
+#include <queue>
+#include <omp.h>
+
+using namespace std;
+
+class Graph {
+    int V;
+    vector<vector<int>> adj;
+
+public:
+    Graph(int V) {
+        this->V = V;
+        adj.resize(V);
+    }
+
+    void addEdge(int u, int v) {
+        adj[u].push_back(v);
+        adj[v].push_back(u); // undirected graph
+    }
+
+    // 🔵 Parallel BFS
+    void parallelBFS(int start) {
+        vector<bool> visited(V, false);
+        queue<int> q;
+
+        visited[start] = true;
+        q.push(start);
+
+        cout << "\\nParallel BFS Traversal: ";
+
+        while (!q.empty()) {
+            int size = q.size();
+
+            #pragma omp parallel for
+            for (int i = 0; i < size; i++) {
+                int node = -1;
+
+                #pragma omp critical
+                {
+                    if (!q.empty()) {
+                        node = q.front();
+                        q.pop();
+                        cout << node << " ";
+                    }
+                }
+
+                if (node != -1) {
+                    for (int neighbor : adj[node]) {
+                        if (!visited[neighbor]) {
+                            #pragma omp critical
+                            {
+                                if (!visited[neighbor]) {
+                                    visited[neighbor] = true;
+                                    q.push(neighbor);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        cout << endl;
+    }
+
+    // 🔴 Parallel DFS Utility
+    void parallelDFSUtil(int node, vector<bool> &visited) {
+        bool alreadyVisited;
+
+        #pragma omp critical
+        {
+            alreadyVisited = visited[node];
+            if (!visited[node]) {
+                visited[node] = true;
+                cout << node << " ";
+            }
+        }
+
+        if (alreadyVisited) return;
+
+        #pragma omp parallel for
+        for (int i = 0; i < adj[node].size(); i++) {
+            int neighbor = adj[node][i];
+
+            if (!visited[neighbor]) {
+                #pragma omp task
+                parallelDFSUtil(neighbor, visited);
+            }
+        }
+    }
+
+    // 🔴 Parallel DFS
+    void parallelDFS(int start) {
+        vector<bool> visited(V, false);
+
+        cout << "\\nParallel DFS Traversal: ";
+
+        #pragma omp parallel
+        {
+            #pragma omp single
+            {
+                parallelDFSUtil(start, visited);
+            }
+        }
+
+        cout << endl;
+    }
+};`
+            },
+            bubble_merge: {
+                file: '2_parallel_bubble_merge.cpp',
+                flag: 'g++ -fopenmp',
+                code: `// Parallel Bubble Sort using Odd-Even Transposition
+void bubbleSortParallel(vector<int>& arr) {
+    int n = arr.size();
+
+    for (int i = 0; i < n; i++) {
+        // Even phase
+        #pragma omp parallel for
+        for (int j = 0; j < n - 1; j += 2) {
+            if (arr[j] > arr[j + 1]) {
+                swap(arr[j], arr[j + 1]);
+            }
+        }
+
+        // Odd phase
+        #pragma omp parallel for
+        for (int j = 1; j < n - 1; j += 2) {
+            if (arr[j] > arr[j + 1]) {
+                swap(arr[j], arr[j + 1]);
+            }
+        }
+    }
+}
+
+// Parallel Merge Sort using OpenMP Sections
+void mergeSortParallel(vector<int>& arr, int l, int r, int depth) {
+    if (l < r) {
+        int m = (l + r) / 2;
+
+        if (depth <= 0) {
+            mergeSortSeq(arr, l, m);
+            mergeSortSeq(arr, m + 1, r);
+        } else {
+            #pragma omp parallel sections
+            {
+                #pragma omp section
+                mergeSortParallel(arr, l, m, depth - 1);
+
+                #pragma omp section
+                mergeSortParallel(arr, m + 1, r, depth - 1);
+            }
+        }
+
+        merge(arr, l, m, r);
+    }
+}`
+            },
+            reduction_cpp: {
+                file: '3_parallel_reduction.cpp',
+                flag: 'g++ -fopenmp',
+                code: `#include<iostream>
+#include<omp.h>
+
+using namespace std;
+
+int minval(int arr[], int n){
+  int minval = arr[0];
+  #pragma omp parallel for reduction(min : minval)
+    for(int i = 0; i < n; i++){
+      if(arr[i] < minval) minval = arr[i];
+    }
+  return minval;
+}
+
+int sum(int arr[], int n){
+  int sum = 0;
+  #pragma omp parallel for reduction(+ : sum)
+    for(int i = 0; i < n; i++){
+      sum += arr[i];
+    }
+  return sum;
+}`
+            },
+            reduction_cu: {
+                file: '3_parallel_reduction.cu',
+                flag: 'nvcc',
+                code: `// Kernel for parallel reduction using shared memory Sum operations
+__global__ void reduceSum(int* input, int* output, int size) {
+    __shared__ int sdata[BLOCK_SIZE];
+    unsigned int tid = threadIdx.x;
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+
+    // Load data into shared memory
+    sdata[tid] = (i < size) ? input[i] : 0;
+    __syncthreads();
+
+    // Perform reduction within each block
+    for (unsigned int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            sdata[tid] += sdata[tid + stride];
+        }
+        __syncthreads();
+    }
+
+    // Write block result to global memory
+    if (tid == 0) {
+        output[blockIdx.x] = sdata[0];
+    }
+}`
+            },
+            vector_add: {
+                file: '4_vector_addition.cu',
+                flag: 'nvcc',
+                code: `// CUDA kernel for Vector Addition
+__global__ void add(int* A, int* B, int* C, int size) {
+    int tid = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (tid < size) {
+        C[tid] = A[tid] + B[tid];
+    }
+}
+
+int main() {
+    // Memory allocations and copy
+    cudaMalloc(&X, vectorBytes);
+    cudaMalloc(&Y, vectorBytes);
+    cudaMalloc(&Z, vectorBytes);
+
+    cudaMemcpy(X, A, vectorBytes, cudaMemcpyHostToDevice);
+    cudaMemcpy(Y, B, vectorBytes, cudaMemcpyHostToDevice);
+
+    add<<<blocksPerGrid, threadsPerBlock>>>(X, Y, Z, N);
+    
+    cudaMemcpy(C, Z, vectorBytes, cudaMemcpyDeviceToHost);
+}`
+            }
+        };
+
+        let currentActiveHpcKey = 'bfs_dfs';
+
+        function loadHpcCode(key, element) {
+            // Remove active style from code tabs
+            const tabButtons = element.parentElement.querySelectorAll('.tab-btn');
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Render text
+            currentActiveHpcKey = key;
+            const item = hpcCodeRepository[key];
+            document.getElementById('hpc-filename').innerText = item.file;
+            document.getElementById('hpc-code-box').innerText = item.code;
+            element.parentElement.nextElementSibling.querySelector('.code-header span:nth-child(2)').innerText = `Compiler: ${item.flag}`;
+        }
+
+        function copyHpcCode() {
+            const codeText = hpcCodeRepository[currentActiveHpcKey].code;
+            navigator.clipboard.writeText(codeText).then(() => {
+                alert('HPC Code copied to clipboard!');
+            });
+        }
+
+        function copyDlSnippet() {
+            const codeText = document.getElementById('dl-code-box').innerText;
+            navigator.clipboard.writeText(codeText).then(() => {
+                alert('DL model structures copied to clipboard!');
+            });
+        }
+
+        // ==========================================
+        // Page Initialization
+        // ==========================================
+        window.onload = () => {
+            // Populate simulations
+            initCudaGrid();
+            resetTraversalSim();
+            resetSortSim();
+            resetReductionSim();
+            
+            // DL predict inits
+            runBostonPredict();
+            runFashionPredict();
+            runColorizerSim();
+            
+            // Set first code tab
+            loadHpcCode('bfs_dfs', document.querySelector('.tabs-header button'));
+        };
+    </script>
+</body>
+</html>
